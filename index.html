@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حجز حفلة Ava Mina Engineering Graduates</title>
+<meta name="description" content="حجز حضور حفلة خريجي هندسة الإسكندرية">
+<meta property="og:title" content="حجز حفلة Ava Mina Engineering Graduates">
+<meta property="og:image" content="logo.png">
+<link rel="icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="logo.png" alt="Ava Mina Engineering Graduates">
+    <h1>Ava Mina Engineering Graduates</h1>
+    <div class="sub">حجز حضور الحفلة</div>
+    <div id="evline"></div>
+  </div>
+
+  <div id="main"><div class="spinner dark"></div></div>
+
+  <div class="links">عندك حجز؟ <a href="my.html">شوف حجزك أو اعتذر من هنا</a></div>
+</div>
+
+<template id="tpl-form">
+  <div class="card">
+    <h2>بيانات الحجز</h2>
+    <div id="notice"></div>
+    <form id="f" novalidate autocomplete="on">
+      <label for="name">الاسم بالكامل</label>
+      <input id="name" name="name" autocomplete="name" required>
+      <label for="phone">رقم الموبايل <small>(عليه واتساب)</small></label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" required>
+      <label for="email">الإيميل <small>(هيوصلك عليه تأكيد الحجز)</small></label>
+      <input id="email" name="email" type="email" inputmode="email" dir="ltr" placeholder="name@gmail.com" autocomplete="email" required>
+      <label for="card">رقم كارنيه نقابة المهندسين</label>
+      <input id="card" name="card" inputmode="numeric" dir="ltr" required>
+      <div id="err"></div>
+      <button class="btn block orange" id="go" type="submit">احجز</button>
+    </form>
+  </div>
+</template>
+
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+var EV = null;
+
+function showForm(info) {
+  $('#main').innerHTML = $('#tpl-form').innerHTML;
+  if (info.free === 0) {
+    $('#notice').innerHTML = info.waitFree > 0
+      ? '<div class="msg warn">المسرح اتملى. لو حجزت دلوقتي هتدخل <b>قايمة الانتظار</b>، ولو مكان فضي هنبعتلك على الواتساب.</div>'
+      : '';
+  }
+  $('#f').addEventListener('submit', submit);
+}
+
+async function submit(e) {
+  e.preventDefault();
+  var btn = $('#go'), err = $('#err');
+  err.innerHTML = '';
+  var d = { name: $('#name').value, phone: $('#phone').value, email: $('#email').value, card: $('#card').value };
+  if (!d.name.trim() || !d.phone.trim() || !d.email.trim() || !d.card.trim()) {
+    err.innerHTML = '<div class="msg err">من فضلك املأ كل الخانات</div>'; return;
+  }
+  setBusy(btn, true, 'جاري الحجز...');
+  try {
+    var r = await api('book', d);
+    showResult(r.booking, r.event || EV);
+  } catch (ex) {
+    err.innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
+    setBusy(btn, false);
+  }
+}
+
+function showResult(b, ev) {
+  window.scrollTo(0, 0);
+  if (b.status === 'confirmed') {
+    $('#main').innerHTML = '<div class="msg ok center">تم الحجز بنجاح 🎉</div>' + ticketHTML(b, ev) +
+      '<p class="center muted">هيوصلك نفس التأكيد على الإيميل خلال 24 ساعة.</p>';
+  } else if (b.status === 'waitlist') {
+    $('#main').innerHTML = '<div class="card center"><h2>اتسجلت في قايمة الانتظار</h2>' +
+      '<div class="muted">دورك في الانتظار</div><div class="big-num">' + esc(b.position) + '</div>' +
+      '<p>المسرح اتملى. لو حد اعتذر، هنبعتلك رسالة واتساب على <b dir="ltr">' + esc($('#phone') ? $('#phone').value : '') + '</b> فيها لينك تأكيد، وهيبقى قدامك ' + esc((ev && ev.offerHours) || 12) + ' ساعة تأكد.</p>' +
+      '<p class="muted" style="font-size:14px">تقدر تتابع دورك من صفحة <a href="my.html">حجزي</a>.</p></div>';
+  }
+}
+
+(async function init() {
+  try {
+    var info = await api('info');
+    EV = info.event;
+    $('#evline').innerHTML = eventLine(EV);
+    if (info.phase === 'before') {
+      $('#main').innerHTML = '<div class="card center"><h2>الحجز لسه ما اتفتحش</h2><p>الحجز هيتفتح يوم<br><b>' + esc(fmtDate(EV.openAt)) + '</b></p><p class="muted" id="cd"></p></div>';
+      var tick = function () {
+        var left = EV.openAt - Date.now();
+        if (left <= 0) return location.reload();
+        var d = Math.floor(left / 86400000);
+        $('#cd').textContent = 'باقي ' + (d ? d + ' يوم و ' : '') + fmtLeft(left % 86400000 || 60000);
+      };
+      tick(); setInterval(tick, 30000);
+    } else if (info.phase === 'paused') {
+      $('#main').innerHTML = '<div class="card center"><h2>الحجز مقفول دلوقتي</h2><p>تابع مع الخدمة لمعرفة معاد فتح الحجز.</p><p>لو عندك حجز تقدر تشوفه من <a href="my.html">هنا</a>.</p></div>';
+    } else if (info.phase === 'closed') {
+      $('#main').innerHTML = '<div class="card center"><h2>الحجز اتقفل</h2><p>شكرًا لاهتمامك. لو عندك حجز تقدر تشوفه من <a href="my.html">هنا</a>.</p></div>';
+    } else if (info.free === 0 && info.waitFree === 0) {
+      $('#main').innerHTML = '<div class="card center"><h2>المسرح اتملى 🙏</h2><p>وقايمة الانتظار كمان اتملت. شكرًا لاهتمامك.</p></div>';
+    } else {
+      showForm(info);
+    }
+  } catch (ex) {
+    $('#main').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>

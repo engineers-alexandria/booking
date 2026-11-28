@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تأكيد الحجز — Ava Mina Engineering Graduates</title>
+<link rel="icon" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="logo.png" alt="">
+    <h1>Ava Mina Engineering Graduates</h1>
+    <div class="sub">تأكيد الحجز من قائمة الانتظار</div>
+    <div id="evline"></div>
+  </div>
+  <div id="main"><div class="spinner dark"></div></div>
+</div>
+
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+var token = new URLSearchParams(location.search).get('t') || '';
+
+function done(r) {
+  $('#main').innerHTML = '<div class="msg ok center">حجزك اتأكد 🎉</div>' + ticketHTML(r.booking, r.event) +
+    '<p class="center muted">وهيوصلك إيميل فيه تفاصيل الحجز.</p>';
+}
+
+(async function () {
+  if (!token) { $('#main').innerHTML = '<div class="msg err">اللينك ناقص. افتح اللينك اللي وصلك على الواتساب زي ما هو.</div>'; return; }
+  try {
+    var r = await api('offerInfo', { token: token });
+    var b = r.booking;
+    $('#evline').innerHTML = eventLine(r.event);
+    if (b.status === 'confirmed') return done(r);
+    if (b.status !== 'offered') {
+      $('#main').innerHTML = '<div class="card center"><h2>' + (b.status === 'expired' ? 'مهلة التأكيد خلصت' : 'الحجز ده مش متاح') + '</h2>' +
+        '<p>' + (b.status === 'expired' ? 'للأسف الكرسي راح لشخص آخر من قائمة الانتظار.' : 'لو عندك سؤال كلّم الخدام المسؤولين.') + '</p></div>';
+      return;
+    }
+    var left = b.offerExpires ? b.offerExpires - r.now : 0;
+    $('#main').innerHTML = '<div class="card center"><h2>أهلًا يا باشمهندس ' + esc(b.name) + '</h2>' +
+      '<p>اتفتحلك مكان في الحفلة:</p><div class="muted">كرسي</div><div class="big-num" dir="ltr">' + esc(b.seat) + '</div>' +
+      (b.offerExpires ? '<p>قدامك <b>' + esc(fmtLeft(left)) + '</b> تأكد<br><span class="muted" style="font-size:13px">(لحد ' + esc(fmtDate(b.offerExpires)) + ')</span></p>' : '') +
+      '<div id="err"></div><button class="btn block green" id="go">تأكيد الحجز</button>' +
+      '<p class="muted" style="font-size:13px">لو الحجز ما اتأكدش في المعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p></div>';
+    $('#go').onclick = async function () {
+      setBusy(this, true, 'جاري التأكيد...');
+      try { done(await api('confirmOffer', { token: token })); }
+      catch (ex) { $('#err').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>'; setBusy(this, false); }
+    };
+  } catch (ex) {
+    $('#main').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
+  }
+})();
+</script>
+</body>
+</html>

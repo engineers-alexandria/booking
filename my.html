@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حجزي — Ava Mina Engineering Graduates</title>
+<link rel="icon" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="hero">
+    <img src="logo.png" alt="">
+    <h1>حجزي</h1>
+    <div class="sub">شوف حجزك أو اعتذر</div>
+  </div>
+
+  <div class="card" id="lookup">
+    <form id="f" novalidate>
+      <label for="card">رقم كارنيه نقابة المهندسين</label>
+      <input id="card" inputmode="numeric" dir="ltr" required>
+      <label for="phone">رقم الموبايل اللي حجزت بيه</label>
+      <input id="phone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" required>
+      <div id="err"></div>
+      <button class="btn block" id="go" type="submit">اعرض حجزي</button>
+    </form>
+  </div>
+
+  <div id="out"></div>
+  <div class="links"><a href="index.html">صفحة الحجز</a></div>
+</div>
+
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="common.js"></script>
+<script>
+var Q = null;
+
+$('#f').addEventListener('submit', async function (e) {
+  e.preventDefault();
+  Q = { card: $('#card').value, phone: $('#phone').value };
+  if (!Q.card.trim() || !Q.phone.trim()) { $('#err').innerHTML = '<div class="msg err">اكتب رقم الكارنيه والموبايل</div>'; return; }
+  load();
+});
+
+async function load() {
+  var btn = $('#go');
+  $('#err').innerHTML = '';
+  setBusy(btn, true, 'بندوّر...');
+  try {
+    var r = await api('lookup', Q);
+    render(r);
+  } catch (ex) {
+    $('#out').innerHTML = '';
+    $('#err').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
+  }
+  setBusy(btn, false);
+}
+
+function render(r) {
+  var b = r.booking, ev = r.event, h = '';
+  if (b.status === 'confirmed') {
+    h = ticketHTML(b, ev);
+  } else if (b.status === 'waitlist') {
+    h = '<div class="card center"><h2>إنت في قايمة الانتظار</h2><div class="muted">دورك</div><div class="big-num">' + esc(b.position) + '</div>' +
+      '<p>لو مكان فضي هنبعتلك رسالة واتساب فيها لينك تأكيد.</p></div>';
+  } else if (b.status === 'offered') {
+    h = '<div class="card center"><h2>اتفتحلك مكان 🎉</h2><div class="muted">كرسي</div><div class="big-num" dir="ltr">' + esc(b.seat) + '</div>' +
+      (b.offerExpires ? '<p>أكّد قبل: <b>' + esc(fmtDate(b.offerExpires)) + '</b></p>' : '') +
+      '<p>لو الحجز ما اتأكدش في المعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p>' +
+      '<button class="btn block green" id="conf">تأكيد الحجز</button></div>';
+  } else if (b.status === 'cancelled') {
+    h = '<div class="card center"><h2>الحجز ده اتلغى</h2><p>لو عايز تحجز تاني، ادخل <a href="index.html">صفحة الحجز</a>.</p></div>';
+  } else if (b.status === 'expired') {
+    h = '<div class="card center"><h2>مهلة التأكيد خلصت</h2><p>الكرسي راح لشخص آخر من قائمة الانتظار.</p></div>';
+  }
+  if (r.canCancel && b.status !== 'cancelled') {
+    h += '<div class="center"><button class="btn danger" id="cancel">مش هقدر أحضر — إلغاء الحجز</button></div>';
+  } else if (b.status === 'confirmed' && !r.cancelOpen) {
+    h += '<p class="center muted">الاعتذار مقفول. لو محتاج حاجة كلّم الخدام المسؤولين.</p>';
+  }
+  $('#out').innerHTML = h;
+  if ($('#cancel')) $('#cancel').onclick = askCancel;
+  if ($('#conf')) $('#conf').onclick = confirmOffer;
+}
+
+function askCancel() {
+  modal({
+    title: 'إلغاء الحجز؟',
+    body: '<p>متأكد إنك مش هتقدر تحضر؟ كرسيك هيروح لحد تاني، ومش هتقدر ترجعه.</p>',
+    actions: [
+      { label: 'لا، رجوع' },
+      { label: 'أيوه، ألغي الحجز', cls: 'danger', onClick: async function () {
+        await api('cancel', Q);
+        toast('الحجز اتلغى');
+        await load();
+      } }
+    ]
+  });
+}
+
+async function confirmOffer() {
+  var btn = $('#conf');
+  setBusy(btn, true, 'جاري التأكيد...');
+  try {
+    var r = await api('confirmOffer', Q);
+    $('#out').innerHTML = '<div class="msg ok center">حجزك اتأكد 🎉</div>' + ticketHTML(r.booking, r.event) +
+      '<p class="center muted">وهيوصلك إيميل فيه تفاصيل الحجز.</p>';
+  } catch (ex) { toast(ex.message); setBusy(btn, false); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>لوحة الإدارة — Ava Mina</title>
+<link rel="icon" href="favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  body { background: #eef1f5; }
+  .bar { background: var(--navy); color: #fff; display: flex; align-items: center; gap: 10px; padding: 10px 14px; position: sticky; top: 0; z-index: 20; }
+  .bar img { width: 38px; height: 38px; border-radius: 50%; background: #fff; }
+  .bar .ttl { font-weight: 800; line-height: 1.2; }
+  .bar .ttl small { display: block; font-weight: 400; color: var(--orange-2); font-size: 12px; }
+  .bar .upd { margin-inline-start: auto; font-size: 12px; opacity: .8; text-align: left; }
+  .adm { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; }
+  .stat { background: #fff; border-radius: 12px; padding: 6px 10px; border: 1px solid var(--line); }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { font-size: 12px; color: var(--muted); }
+  .alert { background: #fff; border-radius: 12px; border: 2px solid var(--orange-2); padding: 10px 12px; margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .alert.sent { border-color: #b9c7d8; }
+  .alert .txt { flex: 1 1 220px; font-size: 14px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--line); margin-top: 6px; overflow-x: auto; }
+  .tabs button { font: inherit; font-weight: 700; background: none; border: 0; padding: 10px 14px; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer; white-space: nowrap; }
+  .tabs button.on { color: var(--navy); border-bottom-color: var(--orange); }
+  .pane { display: none; padding-top: 12px; } .pane.on { display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; margin-bottom: 8px; align-items: center; }
+  .legend i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-inline-end: 4px; border: 1px solid rgba(0,0,0,.12); }
+  .zoom { margin-inline-start: auto; display: flex; gap: 4px; }
+  .mapbox { background: #fff; border-radius: 12px; border: 1px solid var(--line); overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+  #map { direction: ltr; --cs: 26px; width: max-content; margin: 0 auto; }
+  .stage { background: var(--navy); color: #fff; text-align: center; border-radius: 8px; padding: 4px; margin-bottom: 8px; font-weight: 700; }
+  .slabel { text-align: center; color: var(--muted); font-size: 12px; margin: 4px 0; }
+  .slabel.bal { color: var(--navy); font-weight: 800; font-size: 14px; margin-top: 18px; border-top: 2px dashed var(--line); padding-top: 10px; }
+  .srow { display: flex; align-items: center; gap: 2px; margin: 2px 0; }
+  .rl { width: calc(var(--cs) * .9); text-align: center; font-weight: 800; font-size: calc(var(--cs) * .45); color: var(--navy); }
+  .gap { width: calc(var(--cs) * .6); }
+  .s { width: var(--cs); height: var(--cs); border-radius: 5px; border: 1px solid rgba(0,0,0,.12); font: 700 calc(var(--cs) * .42)/1 Tahoma, Arial, sans-serif; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #1d2733; flex: none; }
+  .s.none { visibility: hidden; cursor: default; }
+  .s.x { background: #eceef1; cursor: default; border-color: transparent; }
+  .unit { width: calc(var(--cs) * 4 + 6px); height: var(--cs); background: #5f6670; color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .unit.top { border-radius: 5px 5px 0 0; } .unit.bot { border-radius: 0 0 5px 5px; }
+  .st-free { background: #fff; }
+  .st-booked { background: #2e9d5b; color: #fff; }
+  .st-in { background: #145c35; color: #fff; box-shadow: inset 0 0 0 2px #9be3b8; }
+  .st-offered { background: #f2b233; }
+  .st-vip { background: #8e5bd0; color: #fff; }
+  .st-grad { background: #2f7fd1; color: #fff; }
+  .st-blocked, .st-off { background: #9aa1aa; color: #fff; }
+  .list .it { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
+  .list .seatb { min-width: 54px; text-align: center; font-weight: 800; font-size: 18px; color: var(--orange); direction: ltr; }
+  .list .nm { font-weight: 700; }
+  .list .meta { font-size: 13px; color: var(--muted); direction: ltr; text-align: right; }
+  .list .tag { margin-inline-start: auto; font-size: 12px; padding: 2px 8px; border-radius: 20px; background: #eef3f8; color: var(--navy); white-space: nowrap; }
+  .search { margin-bottom: 10px; }
+  .kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 15px; }
+  .kv span { color: var(--muted); }
+  .kv b { word-break: break-word; }
+  #print { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; }
+    body > *:not(#print) { display: none !important; }
+    #print { display: block; }
+    .psec { page-break-after: always; }
+    .psec:last-child { page-break-after: auto; }
+    .phead { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #16324f; padding-bottom: 6px; margin-bottom: 8px; }
+    .phead img { width: 46px; height: 46px; }
+    .phead h2 { margin: 0; font-size: 18px; color: #16324f; }
+    .phead .r { margin-inline-start: auto; font-size: 12px; color: #555; }
+    table.pt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    table.pt th, table.pt td { border: 1px solid #999; padding: 4px 6px; text-align: right; }
+    table.pt th { background: #eee; }
+    table.pt td.seat { font-weight: 800; direction: ltr; text-align: center; width: 54px; }
+    table.pt td.chk { width: 40px; }
+    table.pt tr { page-break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <img src="logo-sm.png" alt="">
+  <div class="ttl">لوحة الإدارة<small id="phase"></small></div>
+  <div class="upd" id="upd"></div>
+</div>
+
+<div class="adm" id="app">
+  <div class="spinner dark"></div>
+</div>
+
+<div id="print"></div>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+var KEY = hashKey();
+var D = null, TAB = 'map', BUSY = false;
+var COLS_L = [23, 21, 19, 17], COLS_C = [15, 13, 11, 9, 7, 5, 3, 1, 2, 4, 6, 8, 10, 12, 14], COLS_R = [16, 18, 20, 22];
+var BAL_L = [21, 19, 17, 15, 13, 11, 9, 7, 5, 3, 1], BAL_R = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22];
+var ST_AR = { confirmed: 'مؤكد', waitlist: 'انتظار', offered: 'مستني تأكيد', cancelled: 'ملغي', expired: 'انتهت المهلة' };
+var PHASE_AR = { before: 'الحجز لسه ما اتفتحش', open: 'الحجز مفتوح', closed: 'الحجز مقفول', paused: 'الحجز مقفول يدوي' };
+var MODE_AR = { auto: 'أوتوماتيك بالمواعيد', open: 'مفتوح (يدوي)', closed: 'مقفول (يدوي)' };
+
+function shell() {
+  $('#app').innerHTML =
+    '<div class="stats" id="stats"></div>' +
+    '<div id="alerts"></div>' +
+    '<div class="tools">' +
+      '<button class="btn sm" id="bAdd">+ حجز يدوي</button>' +
+      '<button class="btn sm ghost" id="bCtl">⚙ فتح وقفل الحجز</button>' +
+      '<button class="btn sm ghost" id="bXls">⬇ Excel</button>' +
+      '<button class="btn sm ghost" id="bPdf">🖨 طباعة الكشف PDF</button>' +
+      '<button class="btn sm ghost" id="bRef">↻ تحديث</button>' +
+    '</div>' +
+    '<div class="tabs">' +
+      '<button data-t="map" class="on">الخريطة</button><button data-t="booked">الحاجزين</button>' +
+      '<button data-t="wait">الانتظار</button><button data-t="gone">الملغي</button></div>' +
+    '<div class="pane on" id="p-map">' +
+      '<div class="legend">' +
+        '<span><i class="st-free"></i>فاضي</span><span><i class="st-booked"></i>محجوز</span><span><i class="st-offered"></i>مستني تأكيد</span>' +
+        '<span><i class="st-vip"></i>VIP</span><span><i class="st-grad"></i>خريجين</span><span><i class="st-in"></i>حضر</span><span><i class="st-off"></i>مقفول</span>' +
+        '<span class="zoom"><button class="btn sm ghost" id="zOut">−</button><button class="btn sm ghost" id="zIn">+</button></span>' +
+      '</div><div class="mapbox"><div id="map"></div></div></div>' +
+    '<div class="pane" id="p-booked"><input class="search" id="q1" placeholder="دوّر بالاسم أو الكارنيه أو الموبايل أو الكرسي"><div class="list" id="l1"></div></div>' +
+    '<div class="pane" id="p-wait"><div class="list" id="l2"></div></div>' +
+    '<div class="pane" id="p-gone"><input class="search" id="q3" placeholder="دوّر..."><div class="list" id="l3"></div></div>';
+
+  $all('.tabs button').forEach(function (b) {
+    b.onclick = function () {
+      TAB = b.dataset.t;
+      $all('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
+      $all('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + TAB); });
+    };
+  });
+  $('#bRef').onclick = function () { refresh(true); };
+  $('#bAdd').onclick = function () { addDialog(''); };
+  $('#bXls').onclick = exportCsv;
+  $('#bCtl').onclick = controlDialog;
+  $('#bPdf').onclick = printList;
+  $('#q1').oninput = renderLists; $('#q3').oninput = renderLists;
+  $('#zIn').onclick = function () { zoom(3); }; $('#zOut').onclick = function () { zoom(-3); };
+  $('#map').addEventListener('click', function (e) {
+    var b = e.target.closest('button.s'); if (!b) return;
+    seatClick(b.dataset.s);
+  });
+  var cs = lsGet('avm_cs');
+  if (!cs) cs = Math.max(16, Math.min(30, Math.floor((Math.min(window.innerWidth, 1100) - 70) / 28)));
+  $('#map').style.setProperty('--cs', cs + 'px');
+}
+
+function zoom(d) {
+  var m = $('#map'), cs = parseInt(getComputedStyle(m).getPropertyValue('--cs')) || 26;
+  cs = Math.max(14, Math.min(44, cs + d));
+  m.style.setProperty('--cs', cs + 'px'); lsSet('avm_cs', cs);
+}
+
+async function refresh(manual) {
+  if (BUSY) return; BUSY = true;
+  try {
+    D = await api('adminData', { key: KEY });
+    if (!$('#stats')) shell();
+    render();
+    $('#upd').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+    if (manual) toast('اتحدّث');
+  } catch (ex) {
+    if (!D) $('#app').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
+    else $('#upd').textContent = '⚠ ' + ex.message;
+  }
+  BUSY = false;
+}
+
+function byId(id) { return D.bookings.filter(function (b) { return b.id === id; })[0]; }
+
+var ORDER = null;
+function seatIndex(s) {
+  if (!ORDER) { ORDER = {}; var i = 0; D.layout.forEach(function (r) { r.seats.slice().sort(function (a, b) { return a - b; }).forEach(function (n) { ORDER[r.row + n] = i++; }); }); }
+  return ORDER[s] == null ? 9999 : ORDER[s];
+}
+
+function render() {
+  var c = D.counts;
+  $('#phase').textContent = PHASE_AR[D.phase] + ' · الاعتذار ' + (D.cancelOpen ? 'مفتوح' : 'مقفول') + (D.testCapacity ? ' — وضع التجربة (' + D.testCapacity + ' كرسي)' : '');
+  $('#stats').innerHTML = [
+    ['محجوز', c.booked, 'var(--ok)'], ['فاضي', c.free, 'var(--navy)'], ['مستني تأكيد', c.offered, 'var(--warn)'],
+    ['في الانتظار (من ' + D.waitMax + ')', c.waitlist, 'var(--orange)'], ['VIP', c.vip, '#8e5bd0'], ['خريجين', c.grad, '#2f7fd1'],
+    ['حضر', c.checkedIn, '#145c35']
+  ].map(function (s) { return '<div class="stat"><b style="color:' + s[2] + '">' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join('');
+  renderAlerts(); renderMap(); renderLists();
+}
+
+function renderAlerts() {
+  var off = D.bookings.filter(function (b) { return b.status === 'offered'; });
+  $('#alerts').innerHTML = off.map(function (b) {
+    if (!b.offerSent) {
+      return '<div class="alert"><div class="txt">🔔 كرسي <b dir="ltr">' + esc(b.seat) + '</b> فضي — الدور على <b>' + esc(b.name) + '</b> من قائمة الانتظار</div>' +
+        '<button class="btn sm green" data-send="' + b.id + '">ابعت واتساب</button><button class="btn sm ghost" data-skip="' + b.id + '">للي بعده</button></div>';
+    }
+    return '<div class="alert sent"><div class="txt">⏳ مستني تأكيد <b>' + esc(b.name) + '</b> — كرسي <b dir="ltr">' + esc(b.seat) + '</b> — باقي ' + esc(fmtLeft(b.offerExpires - Date.now())) + '</div>' +
+      '<button class="btn sm ghost" data-send="' + b.id + '">ابعت تاني</button><button class="btn sm ghost" data-skip="' + b.id + '">للي بعده</button></div>';
+  }).join('');
+  $all('[data-send]', $('#alerts')).forEach(function (x) { x.onclick = function () { sendOffer(x.dataset.send); }; });
+  $all('[data-skip]', $('#alerts')).forEach(function (x) { x.onclick = function () { skipOffer(x.dataset.skip); }; });
+}
+
+function cell(row, n) {
+  if (row.seats.indexOf(n) < 0) return '<span class="s x"></span>';
+  var id = row.row + n, st = (D.seats[id] || {}).st || 'free';
+  return '<button class="s st-' + st + '" data-s="' + id + '" title="' + id + '">' + n + '</button>';
+}
+function spacer(k) { var h = ''; for (var i = 0; i < k; i++) h += '<span class="s none"></span>'; return h; }
+
+function renderMap() {
+  var h = '<div class="stage">خشبة المسرح</div>';
+  D.layout.forEach(function (row) {
+    var r = row.row;
+    if (r === 'E') h += '<div class="slabel">ممر</div>';
+    if (r === 'AA') h += '<div class="slabel bal">البلكون</div>';
+    h += '<div class="srow"><span class="rl">' + r + '</span>';
+    if (row.section === 'hall') {
+      var hasLeft = COLS_L.some(function (n) { return row.seats.indexOf(n) >= 0; });
+      if (r === 'I') h += '<div class="unit top"></div>';
+      else if (r === 'J') h += '<div class="unit">وحدة الصوت</div>';
+      else if (r === 'K') h += '<div class="unit bot"></div>';
+      else if (!hasLeft) h += spacer(4);
+      else COLS_L.forEach(function (n) { h += cell(row, n); });
+      h += '<span class="gap"></span>';
+      COLS_C.forEach(function (n) { h += cell(row, n); });
+      h += '<span class="gap"></span><span class="rl">' + r + '</span>';
+      COLS_R.forEach(function (n) { h += cell(row, n); });
+    } else if (row.seats.length > 3) {
+      BAL_L.forEach(function (n) { h += cell(row, n); });
+      h += '<span class="gap"></span><span class="gap"></span>';
+      BAL_R.forEach(function (n) { h += cell(row, n); });
+    } else {
+      [5, 3, 1].forEach(function (n) { h += cell(row, n); });
+      h += r === 'DD' ? '<div class="unit top" style="width:calc(var(--cs)*19 + 50px)">وحدة الإضاءة</div>' : '<div class="unit bot" style="width:calc(var(--cs)*19 + 50px)"></div>';
+    }
+    h += '<span class="rl">' + r + '</span></div>';
+  });
+  $('#map').innerHTML = h;
+  if (!renderMap.done) { renderMap.done = 1; var box = $('.mapbox'); box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2 * (getComputedStyle(box).direction === 'rtl' ? -1 : 1); }
+}
+
+function item(b) {
+  var tag = b.status === 'waitlist' ? 'انتظار #' + b.position : (b.checkedIn ? 'حضر ✓' : ST_AR[b.status]);
+  return '<div class="it" data-id="' + b.id + '"><div class="seatb">' + esc(b.seat || (b.position ? '#' + b.position : '—')) + '</div>' +
+    '<div><div class="nm">' + esc(b.name) + '</div><div class="meta">' + esc(b.card) + ' · ' + esc(b.phone) + '</div>' +
+    (b.note ? '<div class="muted" style="font-size:12px">' + esc(b.note) + '</div>' : '') + '</div>' +
+    '<span class="tag">' + esc(tag) + '</span></div>';
+}
+
+function match(b, q) {
+  if (!q) return true;
+  q = q.trim().toUpperCase();
+  return [b.name, b.card, b.phone, b.seat, b.email].join(' ').toUpperCase().indexOf(q) >= 0;
+}
+
+function renderLists() {
+  var q1 = $('#q1').value, q3 = $('#q3').value;
+  var booked = D.bookings.filter(function (b) { return (b.status === 'confirmed' || b.status === 'offered') && match(b, q1); })
+    .sort(function (a, b) { return seatIndex(a.seat) - seatIndex(b.seat); });
+  var wait = D.bookings.filter(function (b) { return b.status === 'waitlist'; }).sort(function (a, b) { return a.position - b.position; });
+  var gone = D.bookings.filter(function (b) { return (b.status === 'cancelled' || b.status === 'expired') && match(b, q3); })
+    .sort(function (a, b) { return b.created - a.created; });
+  $('#l1').innerHTML = booked.map(item).join('') || '<p class="muted center">مفيش حجوزات</p>';
+  $('#l2').innerHTML = wait.map(item).join('') || '<p class="muted center">قايمة الانتظار فاضية</p>';
+  $('#l3').innerHTML = gone.map(item).join('') || '<p class="muted center">مفيش</p>';
+  $all('.list .it').forEach(function (x) { x.onclick = function () { details(x.dataset.id); }; });
+}
+
+function seatClick(s) {
+  var info = D.seats[s] || {};
+  if (info.id) return details(info.id);
+  var label = { free: 'فاضي', vip: 'VIP', grad: 'خريجين وأسرهم', blocked: 'مقفول', off: 'مقفول (وضع التجربة)' }[info.st] || '';
+  modal({
+    title: 'كرسي ' + s,
+    body: '<p>الكرسي ده <b>' + label + '</b>.</p>',
+    actions: [{ label: 'رجوع' }, { label: 'حجز يدوي في الكرسي ده', cls: '', onClick: function () { addDialog(s); } }]
+  });
+}
+
+function details(id) {
+  var b = byId(id); if (!b) return;
+  var body = '<div class="kv">' +
+    '<span>الحالة</span><b>' + esc(b.status === 'waitlist' ? 'انتظار — رقم ' + b.position : ST_AR[b.status]) + (b.checkedIn ? ' · حضر ✓' : '') + '</b>' +
+    (b.seat ? '<span>الكرسي</span><b dir="ltr" style="text-align:right">' + esc(b.seat) + '</b>' : '') +
+    '<span>الاسم</span><b>' + esc(b.name) + '</b>' +
+    '<span>الكارنيه</span><b>' + esc(b.card) + '</b>' +
+    '<span>الموبايل</span><b dir="ltr" style="text-align:right">' + esc(b.phone) + '</b>' +
+    '<span>الإيميل</span><b dir="ltr" style="text-align:right">' + esc(b.email) + '</b>' +
+    '<span>وقت الحجز</span><b>' + esc(fmtShort(b.created)) + '</b>' +
+    (b.offerExpires ? '<span>آخر معاد للتأكيد</span><b>' + esc(fmtShort(b.offerExpires)) + '</b>' : '') +
+    (b.note ? '<span>ملاحظة</span><b>' + esc(b.note) + '</b>' : '') + '</div>';
+  var acts = [];
+  var active = b.status === 'confirmed' || b.status === 'offered' || b.status === 'waitlist';
+  if (b.status === 'offered') {
+    acts.push({ label: b.offerSent ? 'ابعت الواتساب تاني' : 'ابعت واتساب', cls: 'green', onClick: function () { return sendOffer(id); } });
+    acts.push({ label: 'للي بعده', onClick: function () { return skipOffer(id); } });
+  } else if (b.phone) {
+    acts.push({ label: 'واتساب', cls: 'green', onClick: function () { return openWhats('adminWhats', id); } });
+  }
+  if (b.status === 'confirmed') {
+    acts.push({ label: 'إعادة إرسال الإيميل', onClick: function () { return resendEmail(id); } });
+    acts.push({ label: 'نقل لكرسي تاني', onClick: function () { moveDialog(id); } });
+  }
+  if (active) acts.push({ label: b.status === 'waitlist' ? 'شيله من الانتظار' : 'إلغاء الحجز', cls: 'danger', onClick: function () { cancelDialog(id); } });
+  acts.push({ label: 'رجوع' });
+  modal({ title: b.seat ? 'كرسي ' + b.seat : b.name, body: body, actions: acts });
+}
+
+async function openWhats(action, id) {
+  var w = window.open('', '_blank');
+  try {
+    var r = await api(action, { key: KEY, id: id });
+    var url = waLink(r.phone, r.text);
+    if (w) w.location.href = url; else location.href = url;
+  } catch (ex) { if (w) w.close(); throw ex; }
+}
+
+async function sendOffer(id) {
+  await openWhats('adminSendOffer', id);
+  refresh();
+}
+
+function skipOffer(id) {
+  var b = byId(id);
+  modal({
+    title: 'تنقل الدور للي بعده؟',
+    body: '<p>العرض اللي معروض على <b>' + esc(b.name) + '</b> هيتلغى، والكرسي <b dir="ltr">' + esc(b.seat) + '</b> هيروح لأول واحد بعده في الانتظار.</p>',
+    actions: [{ label: 'رجوع' }, { label: 'أيوه، للي بعده', cls: 'danger', onClick: async function () {
+      await api('adminSkipOffer', { key: KEY, id: id }); toast('تمام'); refresh();
+    } }]
+  });
+}
+
+function cancelDialog(id) {
+  var b = byId(id);
+  modal({
+    title: b.status === 'waitlist' ? 'شيله من الانتظار؟' : 'إلغاء الحجز؟',
+    body: '<p>' + esc(b.name) + (b.seat ? ' — كرسي <b dir="ltr">' + esc(b.seat) + '</b>' : '') + '</p><p class="muted">مش هتقدر ترجّع الإلغاء. لو فيه حد في الانتظار، الكرسي هيتعرض عليه.</p>',
+    actions: [{ label: 'رجوع' }, { label: 'أيوه، ألغي', cls: 'danger', onClick: async function () {
+      await api('adminCancel', { key: KEY, id: id }); toast('اتلغى'); refresh();
+    } }]
+  });
+}
+
+async function resendEmail(id) {
+  var b = byId(id);
+  var f = document.createElement('div');
+  f.innerHTML = '<label>الإيميل</label><input id="em" dir="ltr" value="' + esc(b.email) + '">';
+  modal({
+    title: 'إعادة إرسال الإيميل', body: f,
+    actions: [{ label: 'رجوع' }, { label: 'ابعت', cls: '', onClick: async function () {
+      await api('adminResendEmail', { key: KEY, id: id, email: $('#em').value }); toast('اتبعت'); refresh();
+    } }]
+  });
+  return true;
+}
+
+function moveDialog(id) {
+  var f = document.createElement('div');
+  f.innerHTML = '<label>رقم الكرسي الجديد <small>(زي F12)</small></label><input id="ns" dir="ltr" style="text-transform:uppercase">';
+  modal({
+    title: 'نقل لكرسي تاني', body: f,
+    actions: [{ label: 'رجوع' }, { label: 'انقل', cls: '', onClick: async function () {
+      await api('adminMove', { key: KEY, id: id, seat: $('#ns').value }); toast('اتنقل — وهيتبعتله إيميل بالكرسي الجديد'); refresh();
+    } }]
+  });
+}
+
+function addDialog(seat) {
+  var f = document.createElement('div');
+  f.innerHTML = '<label>الاسم</label><input id="a1">' +
+    '<label>الموبايل <small>(اختياري)</small></label><input id="a2" dir="ltr" type="tel">' +
+    '<label>الإيميل <small>(اختياري)</small></label><input id="a3" dir="ltr" type="email">' +
+    '<label>رقم الكارنيه <small>(اختياري)</small></label><input id="a4" dir="ltr">' +
+    '<label>الكرسي <small>(فاضي = أول كرسي فاضي)</small></label><input id="a5" dir="ltr" style="text-transform:uppercase" value="' + esc(seat) + '">';
+  modal({
+    title: 'حجز يدوي', body: f,
+    actions: [{ label: 'رجوع' }, { label: 'احجز', cls: 'orange', onClick: async function () {
+      var r = await api('adminAdd', { key: KEY, name: $('#a1').value, phone: $('#a2').value, email: $('#a3').value, card: $('#a4').value, seat: $('#a5').value });
+      toast('اتحجز كرسي ' + r.booking.seat); refresh();
+    } }]
+  });
+}
+
+function controlDialog() {
+  function sel(id, cur) {
+    return '<select id="' + id + '">' + ['auto', 'open', 'closed'].map(function (m) {
+      return '<option value="' + m + '"' + (m === cur ? ' selected' : '') + '>' + MODE_AR[m] + '</option>';
+    }).join('') + '</select>';
+  }
+  var ev = D.event;
+  var f = document.createElement('div');
+  f.innerHTML = '<label>الحجز</label>' + sel('mB', D.bookingMode) +
+    '<p class="muted" style="font-size:13px;margin:4px 0 0">أوتوماتيك = يتفتح ' + esc(fmtDate(ev.openAt)) + ' ويتقفل ' + esc(fmtDate(ev.bookCloseAt)) + '</p>' +
+    '<label>الاعتذار</label>' + sel('mC', D.cancelMode) +
+    '<p class="muted" style="font-size:13px;margin:4px 0 0">أوتوماتيك = يتقفل ' + esc(fmtDate(ev.cancelCloseAt)) + '</p>' +
+    '<p class="muted" style="font-size:13px">الحالة دلوقتي: <b>' + PHASE_AR[D.phase] + '</b> — الاعتذار <b>' + (D.cancelOpen ? 'مفتوح' : 'مقفول') + '</b></p>';
+  modal({
+    title: 'فتح وقفل الحجز', body: f,
+    actions: [{ label: 'رجوع' }, { label: 'حفظ', cls: 'orange', onClick: async function () {
+      await api('adminSetMode', { key: KEY, booking: $('#mB').value, cancel: $('#mC').value }); toast('اتحفظ'); refresh();
+    } }]
+  });
+}
+
+function exportCsv() {
+  var rows = [['الكرسي', 'الاسم', 'الموبايل', 'الإيميل', 'الكارنيه', 'الحالة', 'رقم الانتظار', 'وقت الحجز', 'حضر']];
+  D.bookings.slice().sort(function (a, b) {
+    var ra = { confirmed: 0, offered: 1, waitlist: 2, expired: 3, cancelled: 4 };
+    return (ra[a.status] - ra[b.status]) || (seatIndex(a.seat) - seatIndex(b.seat)) || ((a.position || 0) - (b.position || 0));
+  }).forEach(function (b) {
+    rows.push([b.seat, b.name, b.phone, b.email, b.card, ST_AR[b.status], b.position || '', fmtShort(b.created), b.checkedIn ? 'نعم' : '']);
+  });
+  var csv = '﻿' + rows.map(function (r) {
+    return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) || /^0\d/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+  }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'Ava-Mina-bookings.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+function printList() {
+  var groups = [
+    ['الصفوف A – F', ['A', 'B', 'C', 'D', 'E', 'F']], ['الصفوف G – M', ['G', 'H', 'I', 'J', 'K', 'L', 'M']],
+    ['الصفوف N – R', ['N', 'O', 'P', 'Q', 'R']], ['البلكون', ['AA', 'BB', 'CC', 'DD', 'EE']]
+  ];
+  var conf = D.bookings.filter(function (b) { return b.status === 'confirmed'; });
+  var stamp = new Date().toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
+  var html = groups.map(function (g) {
+    var list = conf.filter(function (b) { return g[1].indexOf(b.seat.replace(/[0-9]+$/, '')) >= 0; })
+      .sort(function (a, b) {
+        var ra = a.seat.replace(/[0-9]+$/, ''), rb = b.seat.replace(/[0-9]+$/, '');
+        return g[1].indexOf(ra) - g[1].indexOf(rb) || parseInt(a.seat.replace(/^[A-Z]+/, '')) - parseInt(b.seat.replace(/^[A-Z]+/, ''));
+      });
+    if (!list.length) return '';
+    return '<div class="psec"><div class="phead"><img src="logo-sm.png"><div><h2>' + esc(D.event.name) + ' — ' + g[0] + '</h2>' +
+      '<div style="font-size:12px">' + esc(D.event.date || '') + ' — ' + esc(D.event.venue || '') + '</div></div>' +
+      '<div class="r">' + list.length + ' حجز<br>اتطبع ' + esc(stamp) + '</div></div>' +
+      '<table class="pt"><thead><tr><th>الكرسي</th><th>الاسم</th><th>الكارنيه</th><th>الموبايل</th><th>حضور</th></tr></thead><tbody>' +
+      list.map(function (b) {
+        return '<tr><td class="seat">' + esc(b.seat) + '</td><td>' + esc(b.name) + '</td><td dir="ltr">' + esc(b.card) + '</td><td dir="ltr">' + esc(b.phone) + '</td><td class="chk">' + (b.checkedIn ? '✓' : '☐') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }).join('');
+  if (!html) return toast('مفيش حجوزات مؤكدة لسه');
+  $('#print').innerHTML = html;
+  setTimeout(function () { window.print(); }, 300);
+}
+
+if (!KEY) {
+  $('#app').innerHTML = '<div class="msg err">اللينك ناقص المفتاح. افتح لينك لوحة الإدارة زي ما هو.</div>';
+} else {
+  refresh();
+  setInterval(function () { if (!document.hidden && !$('.modal-bg')) refresh(); }, 20000);
+}
+</script>
+</body>
+</html>
