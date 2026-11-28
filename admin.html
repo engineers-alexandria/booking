@@ -418,7 +418,11 @@ function exportCsv() {
     rows.push([b.seat, b.name, b.phone, b.email, b.card, ST_AR[b.status], b.position || '', fmtShort(b.created), b.checkedIn ? 'نعم' : '']);
   });
   var csv = '﻿' + rows.map(function (r) {
-    return r.map(function (v) { v = String(v == null ? '' : v); return /[",\n]/.test(v) || /^0\d/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',');
+    return r.map(function (v) {
+      v = String(v == null ? '' : v);
+      if (/^0\d+$/.test(v)) return '="' + v + '"';
+      return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+    }).join(',');
   }).join('\r\n');
   var a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
