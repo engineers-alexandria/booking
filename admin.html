@@ -48,9 +48,8 @@
   .st-booked { background: #2e9d5b; color: #fff; }
   .st-in { background: #145c35; color: #fff; box-shadow: inset 0 0 0 2px #9be3b8; }
   .st-offered { background: #f2b233; }
-  .st-vip { background: #8e5bd0; color: #fff; }
-  .st-grad { background: #2f7fd1; color: #fff; }
-  .st-blocked, .st-off { background: #9aa1aa; color: #fff; }
+  .st-reserved { background: #8e5bd0; color: #fff; }
+  .st-off { background: #9aa1aa; color: #fff; }
   .list .it { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
   .list .seatb { min-width: 54px; text-align: center; font-weight: 800; font-size: 18px; color: var(--orange); direction: ltr; }
   .list .nm { font-weight: 700; }
@@ -122,7 +121,7 @@ function shell() {
     '<div class="pane on" id="p-map">' +
       '<div class="legend">' +
         '<span><i class="st-free"></i>فاضي</span><span><i class="st-booked"></i>محجوز</span><span><i class="st-offered"></i>مستني تأكيد</span>' +
-        '<span><i class="st-vip"></i>VIP</span><span><i class="st-grad"></i>خريجين</span><span><i class="st-in"></i>حضر</span><span><i class="st-off"></i>مقفول</span>' +
+        '<span><i class="st-reserved"></i>VIP والخريجين والمرافقين</span><span><i class="st-in"></i>حضر</span><span><i class="st-off"></i>مقفول</span>' +
         '<span class="zoom"><button class="btn sm ghost" id="zOut">−</button><button class="btn sm ghost" id="zIn">+</button></span>' +
       '</div><div class="mapbox"><div id="map"></div></div></div>' +
     '<div class="pane" id="p-booked"><input class="search" id="q1" placeholder="دوّر بالاسم أو الكارنيه أو الموبايل أو الكرسي"><div class="list" id="l1"></div></div>' +
@@ -186,7 +185,7 @@ function render() {
   $('#phase').textContent = PHASE_AR[D.phase] + ' · الاعتذار ' + (D.cancelOpen ? 'مفتوح' : 'مقفول') + (D.testCapacity ? ' — وضع التجربة (' + D.testCapacity + ' كرسي)' : '');
   $('#stats').innerHTML = [
     ['محجوز', c.booked, 'var(--ok)'], ['فاضي', c.free, 'var(--navy)'], ['مستني تأكيد', c.offered, 'var(--warn)'],
-    ['في الانتظار (من ' + D.waitMax + ')', c.waitlist, 'var(--orange)'], ['VIP', c.vip, '#8e5bd0'], ['خريجين', c.grad, '#2f7fd1'],
+    ['في الانتظار (من ' + D.waitMax + ')', c.waitlist, 'var(--orange)'], ['VIP والخريجين', c.reserved, '#8e5bd0'],
     ['حضر', c.checkedIn, '#145c35']
   ].map(function (s) { return '<div class="stat"><b style="color:' + s[2] + '">' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join('');
   renderAlerts(); renderMap(); renderLists();
@@ -275,7 +274,7 @@ function renderLists() {
 function seatClick(s) {
   var info = D.seats[s] || {};
   if (info.id) return details(info.id);
-  var label = { free: 'فاضي', vip: 'VIP', grad: 'خريجين وأسرهم', blocked: 'مقفول', off: 'مقفول (وضع التجربة)' }[info.st] || '';
+  var label = { free: 'فاضي', reserved: 'محجوز مسبقًا (VIP والخريجين والمرافقين)', off: 'مقفول (وضع التجربة)' }[info.st] || '';
   modal({
     title: 'كرسي ' + s,
     body: '<p>الكرسي ده <b>' + label + '</b>.</p>',
