@@ -176,7 +176,7 @@ function byId(id) { return D.bookings.filter(function (b) { return b.id === id; 
 
 var ORDER = null;
 function seatIndex(s) {
-  if (!ORDER) { ORDER = {}; var i = 0; D.layout.forEach(function (r) { r.seats.slice().sort(function (a, b) { return a - b; }).forEach(function (n) { ORDER[r.row + n] = i++; }); }); }
+  if (!ORDER) { ORDER = {}; var i = 0; D.layout.forEach(function (r) { r.seats.forEach(function (n) { ORDER[r.row + n] = i++; }); }); }
   return ORDER[s] == null ? 9999 : ORDER[s];
 }
 
