@@ -43,7 +43,7 @@ function done(r) {
       return;
     }
     var left = b.offerExpires ? b.offerExpires - r.now : 0;
-    $('#main').innerHTML = '<div class="card center"><h2>أهلًا يا باشمهندس ' + esc(b.name) + '</h2>' +
+    $('#main').innerHTML = '<div class="card center"><h2>أهلًا م/ ' + esc(b.name) + '</h2>' +
       '<p>اتفتحلك مكان في الحفلة:</p><div class="muted">كرسي</div><div class="big-num" dir="ltr">' + esc(b.seat) + '</div>' +
       (b.offerExpires ? '<p>قدامك <b>' + esc(fmtLeft(left)) + '</b> تأكد<br><span class="muted" style="font-size:13px">(لحد ' + esc(fmtDate(b.offerExpires)) + ')</span></p>' : '') +
       '<div id="err"></div><button class="btn block green" id="go">تأكيد الحجز</button>' +
