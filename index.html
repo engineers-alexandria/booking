@@ -107,7 +107,7 @@ function showResult(b, ev) {
       };
       tick(); setInterval(tick, 30000);
     } else if (info.phase === 'paused') {
-      $('#main').innerHTML = '<div class="card center"><h2>الحجز مقفول دلوقتي</h2><p>تابع مع الخدمة لمعرفة معاد فتح الحجز.</p><p>لو عندك حجز تقدر تشوفه من <a href="my.html">هنا</a>.</p></div>';
+      $('#main').innerHTML = '<div class="card center"><h2>الحجز مقفول دلوقتي</h2><p>تابع مع الخدمة لمعرفة ميعاد فتح الحجز.</p><p>لو عندك حجز تقدر تشوفه من <a href="my.html">هنا</a>.</p></div>';
     } else if (info.phase === 'closed') {
       $('#main').innerHTML = '<div class="card center"><h2>الحجز اتقفل</h2><p>شكرًا لاهتمامك. لو عندك حجز تقدر تشوفه من <a href="my.html">هنا</a>.</p></div>';
     } else if (info.free === 0 && info.waitFree === 0) {

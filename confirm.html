@@ -47,7 +47,7 @@ function done(r) {
       '<p>اتفتحلك مكان في الحفلة:</p><div class="muted">كرسي</div><div class="big-num" dir="ltr">' + esc(b.seat) + '</div>' +
       (b.offerExpires ? '<p>قدامك <b>' + esc(fmtLeft(left)) + '</b> تأكد<br><span class="muted" style="font-size:13px">(لحد ' + esc(fmtDate(b.offerExpires)) + ')</span></p>' : '') +
       '<div id="err"></div><button class="btn block green" id="go">تأكيد الحجز</button>' +
-      '<p class="muted" style="font-size:13px">لو الحجز ما اتأكدش في المعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p></div>';
+      '<p class="muted" style="font-size:13px">لو الحجز ما اتأكدش في الميعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p></div>';
     $('#go').onclick = async function () {
       setBusy(this, true, 'جاري التأكيد...');
       try { done(await api('confirmOffer', { token: token })); }

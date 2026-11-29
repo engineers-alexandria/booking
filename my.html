@@ -68,7 +68,7 @@ function render(r) {
   } else if (b.status === 'offered') {
     h = '<div class="card center"><h2>اتفتحلك مكان 🎉</h2><div class="muted">كرسي</div><div class="big-num" dir="ltr">' + esc(b.seat) + '</div>' +
       (b.offerExpires ? '<p>أكّد قبل: <b>' + esc(fmtDate(b.offerExpires)) + '</b></p>' : '') +
-      '<p>لو الحجز ما اتأكدش في المعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p>' +
+      '<p>لو الحجز ما اتأكدش في الميعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p>' +
       '<button class="btn block green" id="conf">تأكيد الحجز</button></div>';
   } else if (b.status === 'cancelled') {
     h = '<div class="card center"><h2>الحجز ده اتلغى</h2><p>لو عايز تحجز تاني، ادخل <a href="index.html">صفحة الحجز</a>.</p></div>';

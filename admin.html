@@ -292,7 +292,7 @@ function details(id) {
     '<span>الموبايل</span><b dir="ltr" style="text-align:right">' + esc(b.phone) + '</b>' +
     '<span>الإيميل</span><b dir="ltr" style="text-align:right">' + esc(b.email) + '</b>' +
     '<span>وقت الحجز</span><b>' + esc(fmtShort(b.created)) + '</b>' +
-    (b.offerExpires ? '<span>آخر معاد للتأكيد</span><b>' + esc(fmtShort(b.offerExpires)) + '</b>' : '') +
+    (b.offerExpires ? '<span>آخر ميعاد للتأكيد</span><b>' + esc(fmtShort(b.offerExpires)) + '</b>' : '') +
     (b.note ? '<span>ملاحظة</span><b>' + esc(b.note) + '</b>' : '') + '</div>';
   var acts = [];
   var active = b.status === 'confirmed' || b.status === 'offered' || b.status === 'waitlist';
