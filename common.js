@@ -87,6 +87,15 @@ function ticketHTML(b, ev) {
     '</div></div>';
 }
 
+function afterTicketHTML() {
+  var my = 'my.html';
+  return '<div class="notice"><div class="nt">⚠️ مهم — اقرا ده</div><ol>' +
+    '<li><b>📸 خد سكرين شوت للتذكرة دلوقتي.</b> الـQR اللي فيها هو اللي هتدخل بيه يوم الحفلة.</li>' +
+    '<li><b>📧 هيوصلك إيميل بنفس التأكيد خلال 24 ساعة.</b> لو ما لقيتوش في الـInbox، دوّر في <b>Spam</b> أو <b>Promotions</b>، ولو لقيته هناك دوس <b>Not spam</b> (ليس رسالة غير مرغوب فيها).</li>' +
+    '<li><b>🔁 لو السكرين شوت ضاع منك</b>، ادخل صفحة <a href="' + my + '">حجزي</a> بالكارنيه ورقم الموبايل وهتطلعلك التذكرة تاني.</li>' +
+    '</ol></div>';
+}
+
 function toast(msg, ms) {
   var t = document.createElement('div');
   t.className = 'toast'; t.textContent = msg;

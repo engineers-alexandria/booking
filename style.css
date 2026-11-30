@@ -68,3 +68,9 @@ input[dir=ltr] { text-align: right; }
 .modal .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .modal .acts .btn { flex: 1 1 auto; }
 .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; z-index: 60; font-size: 15px; max-width: 90vw; }
+
+.notice { background: #fff8e6; border: 2px solid #f5a35c; border-radius: 14px; padding: 14px 16px; margin: 16px 0; color: #4a2e0c; font-size: 15px; line-height: 1.8; }
+.notice .nt { font-weight: 800; font-size: 16px; margin-bottom: 6px; color: #b4520f; }
+.notice ol { margin: 0; padding-inline-start: 22px; }
+.notice li { margin-bottom: 6px; }
+.notice a { color: #1f4468; font-weight: 700; }

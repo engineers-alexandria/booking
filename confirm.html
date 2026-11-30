@@ -27,7 +27,7 @@ var token = new URLSearchParams(location.search).get('t') || '';
 
 function done(r) {
   $('#main').innerHTML = '<div class="msg ok center">حجزك اتأكد 🎉</div>' + ticketHTML(r.booking, r.event) +
-    '<p class="center muted">وهيوصلك إيميل فيه تفاصيل الحجز.<br>لو ما لقيتوش في الـInbox، بص في <b>Spam</b> أو <b>Promotions</b>.</p>';
+    afterTicketHTML();
 }
 
 (async function () {
