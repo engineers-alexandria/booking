@@ -81,6 +81,7 @@
 </style>
 </head>
 <body>
+<script>if (!/k=[^&]{20,}/.test(location.hash)) location.replace('index.html');</script>
 <div class="bar">
   <img src="logo-sm.png" alt="">
   <div class="ttl">لوحة الإدارة<small id="phase"></small></div>
@@ -167,6 +168,7 @@ async function refresh(manual) {
       (D.backupAt ? '<br>نسخة احتياطية ' + new Date(D.backupAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '');
     if (manual) toast('اتحدّث');
   } catch (ex) {
+    if (!D && /اللينك/.test(ex.message)) return location.replace('index.html');
     if (!D) $('#app').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
     else $('#upd').textContent = '⚠ ' + ex.message;
   }
@@ -469,7 +471,7 @@ function printList() {
 }
 
 if (!KEY) {
-  $('#app').innerHTML = '<div class="msg err">اللينك ناقص المفتاح. افتح لينك لوحة الإدارة زي ما هو.</div>';
+  location.replace('index.html');
 } else {
   refresh();
   setInterval(function () { if (!document.hidden && !$('.modal-bg')) refresh(); }, 20000);
