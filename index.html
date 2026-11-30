@@ -97,7 +97,7 @@ function showResult(b, ev, already) {
   if (b.status === 'offered') { location.href = 'my.html'; return; }
   if (b.status === 'confirmed') {
     $('#main').innerHTML = '<div class="msg ok center">' + (already ? 'إنت حاجز قبل كده، ودي تذكرتك 👇' : 'تم الحجز بنجاح 🎉') + '</div>' + ticketHTML(b, ev) +
-      '<p class="center muted">هيوصلك نفس التأكيد على الإيميل خلال 24 ساعة.</p>';
+      '<p class="center muted">هيوصلك نفس التأكيد على الإيميل خلال 24 ساعة.<br>لو ما لقيتوش في الـInbox، بص في <b>Spam</b> أو <b>Promotions</b>.</p>';
   } else if (b.status === 'waitlist') {
     $('#main').innerHTML = '<div class="card center"><h2>اتسجلت في قايمة الانتظار</h2>' +
       '<div class="muted">دورك في الانتظار</div><div class="big-num">' + esc(b.position) + '</div>' +
