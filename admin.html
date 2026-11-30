@@ -163,7 +163,8 @@ async function refresh(manual) {
     D = await api('adminData', { key: KEY });
     if (!$('#stats')) shell();
     render();
-    $('#upd').textContent = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' });
+    $('#upd').innerHTML = 'آخر تحديث ' + new Date().toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) +
+      (D.backupAt ? '<br>نسخة احتياطية ' + new Date(D.backupAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '');
     if (manual) toast('اتحدّث');
   } catch (ex) {
     if (!D) $('#app').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
@@ -193,7 +194,9 @@ function render() {
 
 function renderAlerts() {
   var off = D.bookings.filter(function (b) { return b.status === 'offered'; });
-  $('#alerts').innerHTML = off.map(function (b) {
+  var dup = (D.dupSeats || []).length ? '<div class="alert" style="border-color:var(--bad)"><div class="txt">⚠️ الكراسي دي متسجلة لأكتر من شخص: <b dir="ltr">' +
+    esc(D.dupSeats.join(', ')) + '</b> — افتح الكرسي وانقل حد منهم لكرسي تاني</div></div>' : '';
+  $('#alerts').innerHTML = dup + off.map(function (b) {
     if (!b.offerSent) {
       return '<div class="alert"><div class="txt">🔔 كرسي <b dir="ltr">' + esc(b.seat) + '</b> فضي — الدور على <b>' + esc(b.name) + '</b> من قائمة الانتظار</div>' +
         '<button class="btn sm green" data-send="' + b.id + '">ابعت واتساب</button><button class="btn sm ghost" data-skip="' + b.id + '">للي بعده</button></div>';
@@ -275,11 +278,16 @@ function seatClick(s) {
   var info = D.seats[s] || {};
   if (info.id) return details(info.id);
   var label = { free: 'فاضي', reserved: 'محجوز مسبقًا (VIP والخريجين والمرافقين)', off: 'مقفول (وضع التجربة)' }[info.st] || '';
-  modal({
-    title: 'كرسي ' + s,
-    body: '<p>الكرسي ده <b>' + label + '</b>.</p>',
-    actions: [{ label: 'رجوع' }, { label: 'حجز يدوي في الكرسي ده', cls: '', onClick: function () { addDialog(s); } }]
-  });
+  var wait = D.bookings.filter(function (b) { return b.status === 'waitlist'; }).sort(function (a, b) { return a.position - b.position; });
+  var body = '<p>الكرسي ده <b>' + label + '</b>.</p>';
+  if (wait.length) body += '<label>إديه لحد من قائمة الانتظار</label><select id="wsel"><option value="">— اختار —</option>' +
+    wait.map(function (b) { return '<option value="' + b.id + '">#' + b.position + ' — ' + esc(b.name) + '</option>'; }).join('') + '</select>';
+  var acts = [{ label: 'رجوع' }, { label: 'حجز يدوي لحد جديد', cls: '', onClick: function () { addDialog(s); } }];
+  if (wait.length) acts.push({ label: 'إديه للي اخترته', cls: 'orange', onClick: async function () {
+    var id = $('#wsel').value; if (!id) { toast('اختار حد من القايمة'); return true; }
+    await api('adminMove', { key: KEY, id: id, seat: s }); toast('اتحجز كرسي ' + s + ' — وهيتبعتله الإيميل'); refresh();
+  } });
+  modal({ title: 'كرسي ' + s, body: body, actions: acts });
 }
 
 function details(id) {
@@ -305,6 +313,9 @@ function details(id) {
   if (b.status === 'confirmed') {
     acts.push({ label: 'إعادة إرسال الإيميل', onClick: function () { return resendEmail(id); } });
     acts.push({ label: 'نقل لكرسي تاني', onClick: function () { moveDialog(id); } });
+  }
+  if (b.status === 'waitlist') {
+    acts.push({ label: 'إديله كرسي', cls: 'orange', onClick: function () { moveDialog(id, true); } });
   }
   if (active) acts.push({ label: b.status === 'waitlist' ? 'شيله من الانتظار' : 'إلغاء الحجز', cls: 'danger', onClick: function () { cancelDialog(id); } });
   acts.push({ label: 'رجوع' });
@@ -360,11 +371,12 @@ async function resendEmail(id) {
   return true;
 }
 
-function moveDialog(id) {
+function moveDialog(id, fromWait) {
   var f = document.createElement('div');
-  f.innerHTML = '<label>رقم الكرسي الجديد <small>(زي F12)</small></label><input id="ns" dir="ltr" style="text-transform:uppercase">';
+  f.innerHTML = (fromWait ? '<p class="muted" style="margin:0 0 6px">ينفع أي كرسي فاضي، حتى من كراسي VIP والخريجين. الحجز هيتأكد على طول ويتبعتله الإيميل.</p>' : '') +
+    '<label>رقم الكرسي ' + (fromWait ? '' : 'الجديد ') + '<small>(زي F12)</small></label><input id="ns" dir="ltr" style="text-transform:uppercase">';
   modal({
-    title: 'نقل لكرسي تاني', body: f,
+    title: fromWait ? 'إديله كرسي' : 'نقل لكرسي تاني', body: f,
     actions: [{ label: 'رجوع' }, { label: 'انقل', cls: '', onClick: async function () {
       await api('adminMove', { key: KEY, id: id, seat: $('#ns').value }); toast('اتنقل — وهيتبعتله إيميل بالكرسي الجديد'); refresh();
     } }]

@@ -74,7 +74,7 @@ async function submit(e) {
   try {
     var r = await apiRetry('book', d, function () {
       retried = true;
-      btn.innerHTML = '<span class="spinner"></span> جاري الحجز... الزحمة عالية، استنى ثواني';
+      btn.innerHTML = '<span class="spinner"></span> جاري الحجز...';
     });
     showResult(r.booking, r.event || EV);
   } catch (ex) {
