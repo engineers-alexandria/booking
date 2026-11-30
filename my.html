@@ -49,7 +49,7 @@ async function load() {
   $('#err').innerHTML = '';
   setBusy(btn, true, 'بندوّر...');
   try {
-    var r = await api('lookup', Q);
+    var r = await apiRetry('lookup', Q);
     render(r);
   } catch (ex) {
     $('#out').innerHTML = '';
@@ -104,7 +104,7 @@ async function confirmOffer() {
   var btn = $('#conf');
   setBusy(btn, true, 'جاري التأكيد...');
   try {
-    var r = await api('confirmOffer', Q);
+    var r = await apiRetry('confirmOffer', Q);
     $('#out').innerHTML = '<div class="msg ok center">حجزك اتأكد 🎉</div>' + ticketHTML(r.booking, r.event) +
       '<p class="center muted">وهيوصلك إيميل فيه تفاصيل الحجز.</p>';
   } catch (ex) { toast(ex.message); setBusy(btn, false); }

@@ -5,8 +5,12 @@ function $(s, el) { return (el || document).querySelector(s); }
 function $all(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+var GENERIC_ERR = 'حصلت مشكلة، جرّب تاني بعد شوية';
+
+function apiErr(msg, retry) { var e = new Error(msg); e.retry = !!retry; return e; }
+
 async function api(action, data) {
-  if (!APP.API_URL) throw new Error('السيستم لسه ما اتربطش');
+  if (!APP.API_URL) throw apiErr('السيستم لسه ما اتربطش');
   var res;
   try {
     res = await fetch(APP.API_URL, {
@@ -15,12 +19,26 @@ async function api(action, data) {
       body: JSON.stringify(Object.assign({ action: action }, data || {}))
     });
   } catch (e) {
-    throw new Error('مفيش اتصال بالنت، جرّب تاني');
+    throw apiErr('مفيش اتصال بالنت، جرّب تاني', true);
   }
   var j;
-  try { j = await res.json(); } catch (e) { throw new Error('حصلت مشكلة، جرّب تاني بعد شوية'); }
-  if (!j.ok) throw new Error(j.error || 'حصلت مشكلة');
+  try { j = await res.json(); } catch (e) { throw apiErr(GENERIC_ERR, true); }
+  if (!j.ok) throw apiErr(j.error || GENERIC_ERR, j.retry || !j.error || j.error === GENERIC_ERR);
   return j;
+}
+
+/** نفس api بس بيعيد المحاولة لوحده وقت الزحمة */
+async function apiRetry(action, data, onRetry, tries) {
+  tries = tries || 4;
+  var waits = [1500, 3000, 5000, 8000];
+  for (var i = 0; ; i++) {
+    try { return await api(action, data); }
+    catch (e) {
+      if (!e.retry || i >= tries - 1) { e.attempts = i + 1; throw e; }
+      if (onRetry) onRetry(i + 1);
+      await new Promise(function (r) { setTimeout(r, waits[i] + Math.random() * 1000); });
+    }
+  }
 }
 
 function fmtDate(ms, withTime) {

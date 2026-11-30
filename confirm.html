@@ -33,7 +33,7 @@ function done(r) {
 (async function () {
   if (!token) { $('#main').innerHTML = '<div class="msg err">اللينك ناقص. افتح اللينك اللي وصلك على الواتساب زي ما هو.</div>'; return; }
   try {
-    var r = await api('offerInfo', { token: token });
+    var r = await apiRetry('offerInfo', { token: token });
     var b = r.booking;
     $('#evline').innerHTML = eventLine(r.event);
     if (b.status === 'confirmed') return done(r);
@@ -50,7 +50,7 @@ function done(r) {
       '<p class="muted" style="font-size:13px">لو الحجز ما اتأكدش في الميعاد، المكان هيروح لشخص آخر من قائمة الانتظار.</p></div>';
     $('#go').onclick = async function () {
       setBusy(this, true, 'جاري التأكيد...');
-      try { done(await api('confirmOffer', { token: token })); }
+      try { done(await apiRetry('confirmOffer', { token: token })); }
       catch (ex) { $('#err').innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>'; setBusy(this, false); }
     };
   } catch (ex) {

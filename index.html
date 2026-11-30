@@ -70,19 +70,33 @@ async function submit(e) {
     err.innerHTML = '<div class="msg err">من فضلك املأ كل الخانات</div>'; return;
   }
   setBusy(btn, true, 'جاري الحجز...');
+  var retried = false;
   try {
-    var r = await api('book', d);
+    var r = await apiRetry('book', d, function () {
+      retried = true;
+      btn.innerHTML = '<span class="spinner"></span> جاري الحجز... الزحمة عالية، استنى ثواني';
+    });
     showResult(r.booking, r.event || EV);
   } catch (ex) {
+    // لو الحجز اتسجل فعلًا (مثلًا الرد ضاع في السكة)، نعرض التذكرة بدل رسالة "محجوز قبل كده"
+    if (/محجوز بيه قبل كده/.test(ex.message)) {
+      try {
+        var lk = await apiRetry('lookup', { card: d.card, phone: d.phone });
+        if (lk.booking && (lk.booking.status === 'confirmed' || lk.booking.status === 'waitlist' || lk.booking.status === 'offered')) {
+          return showResult(lk.booking, lk.event || EV, !retried);
+        }
+      } catch (e2) { }
+    }
     err.innerHTML = '<div class="msg err">' + esc(ex.message) + '</div>';
     setBusy(btn, false);
   }
 }
 
-function showResult(b, ev) {
+function showResult(b, ev, already) {
   window.scrollTo(0, 0);
+  if (b.status === 'offered') { location.href = 'my.html'; return; }
   if (b.status === 'confirmed') {
-    $('#main').innerHTML = '<div class="msg ok center">تم الحجز بنجاح 🎉</div>' + ticketHTML(b, ev) +
+    $('#main').innerHTML = '<div class="msg ok center">' + (already ? 'إنت حاجز قبل كده، ودي تذكرتك 👇' : 'تم الحجز بنجاح 🎉') + '</div>' + ticketHTML(b, ev) +
       '<p class="center muted">هيوصلك نفس التأكيد على الإيميل خلال 24 ساعة.</p>';
   } else if (b.status === 'waitlist') {
     $('#main').innerHTML = '<div class="card center"><h2>اتسجلت في قايمة الانتظار</h2>' +
@@ -94,7 +108,7 @@ function showResult(b, ev) {
 
 (async function init() {
   try {
-    var info = await api('info');
+    var info = await apiRetry('info');
     EV = info.event;
     $('#evline').innerHTML = eventLine(EV);
     if (info.phase === 'before') {
