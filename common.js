@@ -133,7 +133,7 @@ function modal(opts) {
 function waLink(phone, text) {
   var p = String(phone || '').replace(/\D/g, '');
   if (p.indexOf('0') === 0) p = '2' + p;
-  return 'https://wa.me/' + p + '?text=' + encodeURIComponent(text || '');
+  return 'https://api.whatsapp.com/send?phone=' + p + '&text=' + encodeURIComponent(text || '');
 }
 
 function setBusy(btn, busy, label) {
